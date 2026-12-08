@@ -9,8 +9,8 @@ import math, os, json, time
 import numpy as np
 from scipy.ndimage import map_coordinates
 from skimage.measure import marching_cubes
-import trimesh, fast_simplification
-from manifold3d import Manifold, CrossSection
+import trimesh
+from manifold3d import Manifold, CrossSection, Mesh
 from params import *
 from svgkit import rounded_closed
 
@@ -147,10 +147,12 @@ def build_body():
     v, f, _, _ = marching_cubes(vol, 0.0, spacing=(STEP, STEP, STEP))
     v += np.array([xs[0], ys[0], zs[0]])
     print(f"  marching cubes: {len(f)} треуг., {time.time()-t0:.1f}s")
-    v2, f2 = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int64), target_reduction=0.80)
-    m = trimesh.Trimesh(v2, f2[:, ::-1], process=True)
-    print(f"  упрощение: {len(m.faces)} треуг., {time.time()-t0:.1f}s")
-    return m
+    # через manifold: склеивает вершины и упрощает, сохраняя замкнутость (годится для печати)
+    man = Manifold(Mesh(vert_properties=v.astype(np.float32), tri_verts=f.astype(np.uint32)))
+    man = man.simplify(0.02)
+    assert man.status().name == "NoError" and man.volume() > 0, man.status()
+    print(f"  упрощение: {man.num_tri()} треуг., объём {man.volume()/1000:.0f} см³, {time.time()-t0:.1f}s")
+    return man
 
 # ---------------- CSG-детали ----------------
 SEG = 128
@@ -188,6 +190,13 @@ def build_lid():
         lid -= Manifold.cylinder(1.8, 3.2, 1.7, 32).translate([bx, by, LID_REC-0.01])   # зенковка
     for sx_, sy_ in STANDOFFS:
         lid += cyl(STANDOFF_D/2, STANDOFF_H, sx_, sy_, Z_LID_TOP) - cyl(1.25, STANDOFF_H, sx_, sy_, Z_LID_TOP+3)
+    # ложементы помпы: 2 седла под корпус Ø24 + прорези в крышке под стяжку
+    _, pcx, pcy, _ = next((l, cx_, cy_, r) for k, l, cx_, cy_, r in LAYOUT if k == "pump")
+    for sx in PUMP_SADDLES:
+        x = pcx + sx
+        lid += box(x, pcy, Z_LID_TOP+4, 4, 22, 8) - Manifold.cylinder(10, 12.3, 12.3, 64).rotate([0, 90, 0]).translate([x-5, pcy, Z_LID_TOP+12])
+        for sg in (-1, 1):
+            lid -= box(x, pcy + sg*14.5, LID_REC+LID_T/2, 4.5, 2.2, LID_T+2)
     feet = None
     for ang in FOOT_ANG:
         fx, fy = FOOT_PCD/2*math.cos(math.radians(ang)), FOOT_PCD/2*math.sin(math.radians(ang))
@@ -199,6 +208,31 @@ def build_lid():
     for (hx, hy), hd in PLATE_HOLES:
         plate -= cyl(hd/2, PLATE_T+2, hx, hy, Z_L2-PLATE_T-1)
     return lid, feet, plate
+
+def pump_dummy():
+    """макет помпы JT80SL в натуральную величину — пока нет настоящей; выход полый Ø4 под трубку"""
+    m = Manifold.cylinder(45, 12, 12, 96).rotate([0, 90, 0]).translate([-17, 0, 12])
+    m += Manifold.cylinder(11, 4, 4, 48).rotate([0, -90, 0]).translate([-17, 0, 12])
+    m += cyl(3.9, 33-12, 20, 0, 12, seg=48)
+    m -= cyl(2.0, 12, 20, 0, 33-11)                        # канал выхода
+    m -= Manifold.cylinder(12, 2.0, 2.0, 32).rotate([0, -90, 0]).translate([-17, 0, 12])   # вход
+    m -= box(0, 0, -5+0.6, 200, 200, 10)                     # срез 0.6 мм снизу — плоское основание для стола
+    return m
+
+def export_print(body, liner, lid, plate):
+    """STL для печати: мм, Z вверх, деталь стоит на столе (z = 0) в рекомендуемой ориентации"""
+    out = os.path.join(os.path.dirname(OUT), "print"); os.makedirs(out, exist_ok=True)
+    def save(man, name):
+        bb = man.bounding_box(); man = man.translate([0, 0, -bb[2]])
+        tm = to_tm(man); assert tm.is_watertight and tm.is_volume, name
+        tm.export(os.path.join(out, name + ".stl"))
+        x0, y0, z0, x1, y1, z1 = man.bounding_box()
+        print(f"  {name}.stl: {x1-x0:.1f}×{y1-y0:.1f}×{z1-z0:.1f} мм, {man.volume()/1000:.1f} см³, {man.num_tri()} треуг.")
+    save(body, "1_korpus")                 # стоя, дном на столе
+    save(liner, "2_vkladysh")              # стоя, дном на столе
+    save(lid, "3_kryshka")                 # наружной стороной на столе, стойки вверх
+    save(plate, "4_polka")
+    save(pump_dummy(), "5_maket_pompy")
 
 def build_electronics():
     parts = {}
@@ -293,7 +327,7 @@ def parts_meta(SOIL):
      ("cable_lcd", "Экран", "Шлейф экрана", ["К разъёму JST-XH 8P на полке"]),
      ("cable_chg", "Электроника", "Провод зарядки", ["4 провода: B+ B− к 18650, OUT+ OUT− к XL6009", "К разъёму JST-XH 4P на полке — крышка снимается"]),
      ("lid", "Крышка", "Донная крышка со стойками", [f"Ø{2*r_lid:.1f}×{LID_T:.0f}, утоплена на {LID_REC:.0f}", f"4×{SCREW} в бобышки корпуса",
-        f"4 стойки Ø{STANDOFF_D:.0f}×{STANDOFF_H:.0f} под полку"]),
+        f"4 стойки Ø{STANDOFF_D:.0f}×{STANDOFF_H:.0f} под полку", "2 седла под помпу Ø24 + прорези под стяжку"]),
      ("feet", "Крышка", "Ножки", [f"4× Ø{FOOT_D:.0f}×{FOOT_H:.0f} на Ø{FOOT_PCD:.0f}"]),
      ("plate", "Крышка", "Полка (уровень 2)", [f"Ø{2*PLATE_R:.0f}×{PLATE_T:.0f} на высоте {Z_L2-PLATE_T:.0f}", "Отверстия: выход помпы Ø12, жгут Ø10"]),
     ]
@@ -308,7 +342,8 @@ def parts_meta(SOIL):
 def main():
     t0 = time.time()
     print("корпус (SDF)…")
-    meshes = {"body": build_body()}
+    body = build_body()
+    meshes = {"body": to_tm(body)}
     liner, soil, SOIL = build_liner()
     lid, feet, plate = build_lid()
     glass, va, lcd_pcb = build_display()
@@ -352,10 +387,8 @@ def main():
              for k, m in meshes.items()}
     json.dump(stats, open(os.path.join(OUT, "stats.json"), "w"), ensure_ascii=False, indent=1)
     json.dump(parts_meta(SOIL), open(os.path.join(OUT, "parts.json"), "w"), ensure_ascii=False, indent=1)
-    # STL для печати (в мм, Z вверх)
-    stl = os.path.join(OUT, "stl"); os.makedirs(stl, exist_ok=True)
-    for k in ("body", "liner", "lid", "plate"):
-        meshes[k].export(os.path.join(stl, f"{k}.stl"))
+    print("STL для печати…")
+    export_print(body, liner, lid, plate)
     print(f"готово за {time.time()-t0:.0f}s: model.json {len(glb)/1e6:.1f} МБ, "
           f"корпус watertight={meshes['body'].is_watertight}")
 
