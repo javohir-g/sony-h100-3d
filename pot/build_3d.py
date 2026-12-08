@@ -246,7 +246,12 @@ def build_electronics():
             body += cyl(3.9, 33-24+12, PUMP_OUTLET[0], PUMP_OUTLET[1], z0+12, seg=24)
             parts[k] = body
         elif k == "bat":
-            holder = box(cx_, cy_, z0+3, w, d, 6) - box(cx_, cy_, z0+4.5, w-6, d-3, 6)
+            # покупной держатель 18650: основание, торцы с контактами во всю высоту, низкие боковины
+            holder = box(cx_, cy_, z0+0.6, w, d, 1.2)
+            for sg in (-1, 1):
+                holder += box(cx_+sg*(w/2-1.5), cy_, z0+h/2, 3, d, h)                 # торец
+                holder += box(cx_, cy_+sg*(d/2-0.6), z0+4, w-6, 1.2, 8)               # боковина
+                holder += box(cx_+sg*(w/2-3.5), cy_, z0+1.5+9.25, 1, 8, 8)            # пружина/контакт
             cell = Manifold.cylinder(65, 9.25, 9.25, 48).rotate([0, 90, 0]).translate([cx_-32.5, cy_, z0+1.5+9.25])
             parts[k] = holder + cell
         elif k in ("jlcd", "jsoil", "jchg"):
@@ -336,7 +341,8 @@ def parts_meta(SOIL):
         name, w, d, h, src = E(k)
         where = (f"Уровень {lvl[k]} ({'на крышке' if lvl[k]==1 else 'на полке'})" if k in lvl
                  else f"На ложементе задней стенки корпуса, гнездо Type-C в окне {USB_HOLE[0]}×{USB_HOLE[1]}")
-        out.append(dict(id="e_"+k, group="Электроника", name=name, info=[f"{w:g}×{d:g}×{h:g} мм", where, src]))
+        out.append(dict(id="e_"+k, group="Электроника", name=name, info=[f"{w:g}×{d:g}×{h:g} мм", where, src]
+                        + (["Покупной держатель, не печатается; к крышке на двусторонний скотч"] if k == "bat" else [])))
     return out
 
 def main():
