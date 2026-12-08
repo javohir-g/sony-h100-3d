@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Умный горшок — 3D</title>
+<meta name="claude:search" content="Интерактивная 3D-модель умного горшка для комнатных растений: корпус с наклонным экраном, вкладыш с грунтом, донная крышка с электроникой в два яруса. Модель вращается мышью или пальцем, детали включаются и выключаются списком, есть разнесённый вид и разрез, по клику показываются размеры детали. Похоже на просмотрщик CAD-сборки.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: спокойная инженерная витрина, без лишнего
+   IDEA: сборочный чертёж, который можно разобрать руками
+   PICTURE: модель горшка на весь экран, детали в списке как спецификация
+   COLOUR and TYPE: светлая студия, терракота вкладыша как акцент, Manrope
+   LAYOUT: сцена во весь экран, слева спецификация, снизу пульт, справа карточка детали */
+:root{color-scheme:light dark;--bg1:light-dark(#ffffff,#22252b);--bg2:light-dark(#e9ebee,#15171b);--ink:light-dark(#1b1c1f,#eceef1);--mut:light-dark(#5d6168,#a3a8b0);--panel:light-dark(rgba(255,255,255,.84),rgba(30,33,38,.86));--line:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));--acc:#c46a3f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(80% 70% at 55% 45%,var(--bg1) 0%,var(--bg2) 100%);color:var(--ink);font:15px/1.4 Manrope,system-ui,sans-serif}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+h1{position:fixed;top:16px;left:20px;margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;pointer-events:none}
+h1 small{display:block;font-size:13px;font-weight:600;color:var(--mut)}
+.card{background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+#spec{position:fixed;left:16px;top:76px;width:260px;max-height:calc(100% - 180px);overflow:auto;padding:8px 6px}
+#spec summary{list-style:none;cursor:pointer;font-weight:800;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;min-height:40px}
+#spec summary::-webkit-details-marker{display:none}
+.grp{margin:2px 0 6px}
+.gh{display:flex;align-items:center;gap:8px;padding:6px 10px;font-weight:700;font-size:13px;color:var(--mut)}
+.row{display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;border-radius:10px;min-height:36px;cursor:pointer}
+.row:hover{background:var(--line)}.row.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.row span{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sw{width:12px;height:12px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.15)}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);margin:0;flex:none;cursor:pointer}
+#bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;width:min(620px,calc(100% - 24px));justify-content:center}
+#bar label{display:flex;align-items:center;gap:10px;flex:1 1 200px;padding:0 10px;font-weight:700;font-size:14px}
+input[type=range]{flex:1;accent-color:var(--acc);height:40px}
+button{font:700 14px Manrope,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
+button:hover{background:var(--line)}button[aria-pressed=true]{background:var(--ink);color:var(--bg1)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#info{position:fixed;right:16px;top:76px;width:300px;padding:14px 16px;display:none}
+#info.on{display:block}
+#info h2{margin:0 0 2px;font-size:18px;line-height:1.2}
+#info .g{font-size:12px;color:var(--mut);font-weight:700;margin-bottom:8px}
+#info ul{margin:0;padding-left:18px;font-size:14px}#info li{margin:3px 0}
+#info button{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;border:0}
+#tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:8px;font-weight:700;font-size:13px;transform:translate(-50%,-150%);white-space:nowrap;opacity:0;transition:opacity .12s}
+#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:700}
+#load .b{width:220px;height:6px;border-radius:9px;background:var(--line);margin-top:10px;overflow:hidden}
+#load .b i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+@media(max-width:760px){
+ h1{font-size:17px;top:12px;left:14px}
+ #spec{top:auto;left:12px;right:12px;width:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 112px);max-height:42vh}
+ #spec:not([open]){width:auto;right:auto}
+ #info{left:12px;right:12px;width:auto;top:64px}
+}
+@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="3D-модель умного горшка"></canvas>
+<h1>Умный горшок<small>сборка: корпус, вкладыш, крышка, электроника</small></h1>
+<details id="spec" class="card" open><summary>Детали <span id="cnt" style="color:var(--mut);font-weight:600"></span></summary><div id="list"></div></details>
+<div id="bar" class="card">
+  <label>Разнести <input id="ex" type="range" min="0" max="1" step="0.01" value="0" aria-label="Разнести детали"></label>
+  <button id="cut" aria-pressed="false">Разрез</button>
+  <button id="reset">Вид</button>
+</div>
+<div id="info" class="card" role="status"><button id="x" aria-label="Закрыть">✕</button><h2 id="in"></h2><div class="g" id="ig"></div><ul id="il"></ul></div>
+<div id="tip"></div>
+<div id="load">Загрузка модели… <span id="pct">0%</span><div class="b"><i id="pb"></i></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/environments/RoomEnvironment.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.localClippingEnabled = true;
+const scene = new THREE.Scene();
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+const cam = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+const ctl = new THREE.OrbitControls(cam, canvas);
+ctl.enableDamping = true; ctl.minDistance = 120; ctl.maxDistance = 1400;
+const HOME = {pos:new THREE.Vector3(110, 220, 480), tgt:new THREE.Vector3(0, 70, 0)};
+let ex = 0;
+function home(){ ctl.target.copy(HOME.tgt); cam.position.copy(HOME.pos).sub(HOME.tgt).multiplyScalar(1 + 0.7*ex).add(HOME.tgt); ctl.update(); }
+home();
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(180, 420, 260); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, {left:-220, right:220, top:220, bottom:-220, near:10, far:1200});
+scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xd8d2c8, 0.35));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(600, 64), new THREE.ShadowMaterial({opacity:.16}));
+ground.rotation.x = -Math.PI/2; ground.position.y = -2.05; ground.receiveShadow = true; scene.add(ground);
+
+const cutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);   // разрез A–A: оставляем x ≤ 0
+// разнос: смещение каждой детали при значении ползунка 1 (мм, Y вверх, +Z — фронт с экраном)
+const EX = {liner:[0,95,0], soil:[0,95,0], probe:[0,95,0], lcd_glass:[0,0,55], lcd_va:[0,0,55], lcd_pcb:[0,0,45],
+  lid:[0,-120,0], feet:[0,-130,0], e_bat:[0,-120,0], e_pump:[0,-120,0], e_boost:[0,-120,0], e_chg:[0,-120,0],
+  plate:[0,-75,0], e_esp:[0,-60,0], e_drv:[0,-60,0], e_soil:[0,-60,0], e_dht:[0,-60,0], e_jlcd:[0,-60,0], e_jsoil:[0,-60,0]};
+const WIRES = ['tube','cable_soil','cable_lcd'];
+
+const meshes = {}, base = {}, state = {}; let meta = [], sel = null, cut = false;
+function hex(m){ return '#' + m.material.color.clone().convertLinearToSRGB().getHexString(); }
+
+function buildList(){
+  const groups = [...new Set(meta.map(p => p.group))];
+  $('list').innerHTML = groups.map(g => {
+    const ps = meta.filter(p => p.group === g && meshes[p.id]);
+    return `<div class="grp"><label class="gh"><input type="checkbox" data-g="${esc(g)}" checked>${esc(g)}</label>` +
+      ps.map(p => `<div class="row" data-id="${esc(p.id)}"><input type="checkbox" data-id="${esc(p.id)}" checked aria-label="${esc(p.name)}">` +
+        `<i class="sw" style="background:${hex(meshes[p.id])}"></i><span>${esc(p.name)}</span></div>`).join('') + `</div>`;
+  }).join('');
+  $('cnt').textContent = meta.filter(p => meshes[p.id]).length;
+}
+function setVis(id, v){ state[id] = v; apply(); const cb = document.querySelector(`#list input[data-id="${id}"]`); if (cb) cb.checked = v; }
+function apply(){
+  for (const id in meshes){
+    const m = meshes[id], o = EX[id] || [0,0,0];
+    m.position.set(base[id].x + o[0]*ex, base[id].y + o[1]*ex, base[id].z + o[2]*ex);
+    m.visible = state[id] !== false && !(WIRES.includes(id) && ex > 0.02);
+  }
+  for (const g of document.querySelectorAll('#list input[data-g]')){
+    const ids = meta.filter(p => p.group === g.dataset.g && meshes[p.id]).map(p => p.id);
+    const on = ids.filter(i => state[i] !== false).length;
+    g.checked = on === ids.length; g.indeterminate = on > 0 && on < ids.length;
+  }
+}
+function select(id){
+  if (sel && meshes[sel]) meshes[sel].material.emissive.setHex(0x000000);
+  for (const r of document.querySelectorAll('.row')) r.classList.toggle('sel', r.dataset.id === id);
+  sel = id;
+  const p = meta.find(q => q.id === id);
+  if (!p){ $('info').classList.remove('on'); return; }
+  meshes[id].material.emissive.setHex(0x3a2412);
+  $('in').textContent = p.name; $('ig').textContent = p.group;
+  $('il').innerHTML = p.info.map(s => `<li>${esc(s)}</li>`).join('');
+  $('info').classList.add('on');
+}
+
+$('list').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.id) setVis(t.dataset.id, t.checked);
+  if (t.dataset.g){ for (const p of meta) if (p.group === t.dataset.g && meshes[p.id]) state[p.id] = t.checked;
+    for (const cb of document.querySelectorAll('#list input[data-id]')) cb.checked = state[cb.dataset.id] !== false; apply(); }
+});
+$('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r && e.target.tagName !== 'INPUT') select(r.dataset.id); });
+$('ex').addEventListener('input', e => {
+  const nx = +e.target.value, k = (1 + 0.7*nx) / (1 + 0.7*ex);
+  cam.position.sub(ctl.target).multiplyScalar(k).add(ctl.target);   // отдаляем камеру, чтобы разнесённые детали влезли
+  ex = nx; apply();
+});
+$('cut').addEventListener('click', () => {
+  cut = !cut; $('cut').setAttribute('aria-pressed', cut);
+  for (const id in meshes) meshes[id].material.clippingPlanes = cut ? [cutPlane] : [];
+  if (cut){ cam.position.set(420, 160, 40); ctl.target.set(0, 70, 0); ctl.update(); }
+});
+$('reset').addEventListener('click', home);
+$('x').addEventListener('click', () => select(null));
+
+// наведение и выбор кликом
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
+function pick(e){
+  const r = canvas.getBoundingClientRect();
+  ptr.set((e.clientX - r.left)/r.width*2 - 1, -(e.clientY - r.top)/r.height*2 + 1);
+  ray.setFromCamera(ptr, cam);
+  const hits = ray.intersectObjects(Object.values(meshes).filter(m => m.visible), false)
+    .filter(h => !cut || h.point.x <= 0.5);
+  return hits.length ? hits[0].object.name : null;
+}
+canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
+canvas.addEventListener('pointerup', e => {
+  if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5) select(pick(e));
+  down = null;
+});
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const id = pick(e), p = meta.find(q => q.id === id), tip = $('tip');
+  if (p){ tip.textContent = p.name; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px'; tip.style.opacity = 1; }
+  else tip.style.opacity = 0;
+});
+canvas.addEventListener('pointerleave', () => { $('tip').style.opacity = 0; });
+
+function resize(){
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+renderer.setAnimationLoop(() => { ctl.update(); renderer.render(scene, cam); });
+
+// загрузка: описание деталей + модель с прогрессом
+async function fetchProgress(url){
+  const res = await fetch(url); if (!res.ok) throw new Error(url + ': ' + res.status);
+  const total = +res.headers.get('Content-Length') || 0, rd = res.body.getReader(), chunks = []; let got = 0;
+  for (;;){ const {done, value} = await rd.read(); if (done) break; chunks.push(value); got += value.length;
+    $('pct').textContent = total ? Math.round(got/total*100) + '%' : (got/1e6).toFixed(1) + ' МБ';
+    if (total) $('pb').style.width = (got/total*100) + '%'; }
+  const buf = new Uint8Array(got); let o = 0; for (const c of chunks){ buf.set(c, o); o += c.length; } return buf.buffer;
+}
+(async () => {
+  try {
+    meta = await (await fetch('parts.json')).json();
+    const buf = await fetchProgress('model.json');
+    new THREE.GLTFLoader().parse(buf, '', gltf => {
+      gltf.scene.traverse(o => {
+        if (!o.isMesh) return;
+        o.material = o.material.clone(); o.material.side = THREE.DoubleSide;
+        if (o.name === 'lcd_va'){ o.material.emissive = new THREE.Color(0x2a7fb8); o.material.emissiveIntensity = 1; }
+        o.castShadow = o.receiveShadow = true;
+        meshes[o.name] = o; base[o.name] = o.position.clone();
+      });
+      scene.add(gltf.scene);
+      $('load').remove(); buildList(); apply();
+      if (innerWidth < 760) $('spec').open = false;
+    }, err => { $('load').textContent = 'Не удалось прочитать модель: ' + err.message; });
+  } catch (err){ $('load').textContent = 'Не удалось загрузить модель: ' + err.message; }
+})();
+}
+</script>
+</body>
+</html>

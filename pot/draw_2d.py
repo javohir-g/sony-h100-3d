@@ -6,66 +6,6 @@ import math, os
 from params import *
 from svgkit import *
 
-# ================= БЛОК ЭКРАНА (дисплей 1.9" TFT 170x320, даташит) =================
-LCD_W, LCD_H   = 29.0, 62.0     # плата модуля
-PCB_T          = 1.20
-GLASS_W, GLASS_H, GLASS_T = 25.80, 49.72, 1.43
-LCD_TOTAL      = 5.1            # полная толщина модуля (со SMD 2.0)
-VA_W, VA_H     = 23.70, 43.72   # видимая область
-VA_TOP         = 6.14           # от верхнего края платы до видимой области
-VA_OFF    = LCD_H/2 - (VA_TOP + VA_H/2)          # центр V.A выше центра платы (+3.0)
-GLASS_OFF = LCD_H/2 - (VA_TOP - 1.0 + GLASS_H/2)
-TILT        = 5.0    # наклон экрана вверх, град
-CLR         = 0.3
-FACE_T      = 1.5    # лицевая рамка перед стеклом
-POD_W = LCD_W + 2*(CLR+T)
-POD_H = LCD_H + 2*(CLR+T)
-POD_SQ      = 11.0
-POD_OUT_TOP = 3.5
-RAMP_TOP, R_BLEND_TOP, R_EDGE_TOP = 8.0, 14.0, 4.0
-RAMP_BOT, R_BLEND_BOT, R_EDGE_BOT = 18.0, 24.0, 6.0
-R_BLEND_SIDE, R_EDGE_SIDE = 6.0, 3.0
-SCR_W, SCR_H = VA_W+0.6, VA_H+0.6
-SCR_SQ      = 4.5
-
-ta = math.radians(TILT)
-NX_, NZ_ = math.cos(ta), math.sin(ta)
-HW = POD_H/2
-z_top = zc + HW*math.cos(ta)
-XM = r_out(z_top) + POD_OUT_TOP + HW*math.sin(ta)
-def face_pt(sv, depth=0.0):
-    return (XM - sv*math.sin(ta) - depth*NX_, zc + sv*math.cos(ta) - depth*NZ_)
-F1, F2 = face_pt(HW), face_pt(-HW)
-J1 = (r_out(F1[1]+RAMP_TOP), F1[1]+RAMP_TOP)
-J2 = (r_out(F2[1]-RAMP_BOT), F2[1]-RAMP_BOT)
-OUT_TOP = F1[0] - r_out(F1[1]); OUT_MID = face_pt(0)[0] - r_out(zc); OUT_BOT = F2[0] - r_out(F2[1])
-
-# ================= ПРОФИЛЬ СТЕНКИ С ОБОДОМ И ЗОНОЙ КРЫШКИ =================
-def solve(f, a, b):
-    for _ in range(60):
-        m = (a+b)/2
-        a, b = (m, b) if f(a)*f(m) > 0 else (a, m)
-    return (a+b)/2
-CHAN_R = r_seat + 1.0     # дно кабель-канала в ободе (сзади)
-def wall_section(channel=False):
-    """замкнутый контур стенки в разрезе (r, z) для одной стороны"""
-    ro = CHAN_R if channel else r_open
-    z_rim = H - RIM_ZH
-    zt = solve(lambda z: (r_in(z) - ro) - (z_rim - z), z_rim-30, z_rim)       # фаска 45° обода
-    z_l = Z_LID_TOP + LEDGE_H
-    zb = solve(lambda z: (r_in(z) - r_ledge) - (z - z_l), z_l, z_l+30)          # фаска 45° над буртиком
-    outer = [(r_out(z), z) for z in [8 + (H-16)*k/80 for k in range(81)]]
-    inner = [(r_in(z), z) for z in [zt - (zt-zb)*k/60 for k in range(61)]]
-    top = [(CHAN_R, H), (ro, z_rim)] if channel else [(r_seat, H), (r_seat, H-SEAT_D), (r_open, H-SEAT_D), (r_open, z_rim)]
-    pts = ([(rb_in, 0), (r_out(0), 0)] + outer + [(r_out(H), H)] + top + inner +
-           [(r_ledge, z_l), (r_ledge, Z_LID_TOP), (rb_in, Z_LID_TOP)])
-    rad = [0]*len(pts)
-    rad[1] = BOT_R; rad[2+len(outer)] = RIM_R
-    k = 3+len(outer)
-    if not channel: rad[k] = 0.8; rad[k+2] = 1.0; rad[k+3] = 1.5
-    else: rad[k+1] = 1.5
-    return rounded_closed(pts, rad)
-
 # ================= ВИД СПЕРЕДИ =================
 FX, GY = 100, 200
 Y = lambda z: GY - z
