@@ -10,7 +10,7 @@ assert not errs, "\n".join(errs)
 
 K = 1.6                                   # масштаб видов в плане (1.6:1)
 SHORT = {"esp":"ESP32-C3","drv":"L298N mini","boost":"XL6009","chg":"TP4056","soil":"HW-080",
-         "dht":"DHT11","pump":"помпа","bat":"18650*","jlcd":"экран 8P","jsoil":"зонд 2P"}
+         "dht":"DHT11","pump":"помпа","bat":"18650*","jlcd":"экран 8P","jsoil":"зонд 2P","jchg":"зарядка 4P"}
 
 def plan(CX, CY, level, ttl):
     X = lambda x: CX + K*x
@@ -27,11 +27,6 @@ def plan(CX, CY, level, ttl):
         for a in FOOT_ANG:
             fx, fy = FOOT_PCD/2*math.cos(math.radians(a)), FOOT_PCD/2*math.sin(math.radians(a))
             circle(X(fx), Yp(fy), K*FOOT_D/2, sw=0.3, dash="0.6 0.8")
-        # паз USB-C в корпусе справа
-        uy = -3.5
-        path([(X(r_ledge),Yp(uy+USB_W/2)),(X(Rb),Yp(uy+USB_W/2)),(X(Rb),Yp(uy-USB_W/2)),(X(r_ledge),Yp(uy-USB_W/2))],
-             fill="#fff", sw=0.5)
-        text(X(Rb)+2, Yp(uy)+1.2, "паз USB-C", 3.2, anchor="start")
     else:
         circle(CX, CY, K*PLATE_R, fill="#f3efe6", sw=0.7)
         for (hx, hy), hd in PLATE_HOLES:
@@ -86,6 +81,9 @@ for k, lvl, cx_, cy_, rot in LAYOUT:
         text(Xs(-cy_), Zs(z0+12)+1, SHORT[k], 3.0, weight=700)
     else:
         rrect(Xs(-(y0+y1)/2), Zs(z0+h/2), KB*(y1-y0), KB*h, 0.8, fill=COLORS[k], sw=0.35, op=0.4)
+# TP4056 на задней стенке корпуса (не на крышке)
+rrect(Xs(-CHG_CY), Zs(CHG_ZB+0.8), KB*PARTS["chg"][1], KB*1.6, 0.4, fill=COLORS["chg"], sw=0.35, op=0.5)
+text(Xs(-CHG_CY), Zs(CHG_ZB+0.8)-3, "TP4056 (на стенке корпуса)", 2.8)
 # контур корпуса снизу (для ориентира)
 for s in (-1,1):
     zz = [z*0.5 for z in range(0, 101)]
@@ -108,7 +106,8 @@ for x, h in cols: text(x, TY0, h, 3.2, anchor="start", weight=700)
 line(TX0, TY0+1.8, TX0+190, TY0+1.8, 0.3)
 rows = [("disp", ("TFT ST7789 1.9\" 170×320", 29.0, 62.0, 5.1, "даташит: в блоке экрана, на разъёме"), "—")]
 lvl_of = {k: lvl for k, lvl, *_ in LAYOUT}
-for k in ["esp","drv","boost","chg","soil","dht","pump","bat","jlcd","jsoil"]:
+lvl_of["chg"] = "ст."
+for k in ["esp","drv","boost","chg","soil","dht","pump","bat","jlcd","jsoil","jchg"]:
     rows.append((k, PARTS[k], lvl_of.get(k, "—")))
 rows.insert(6, ("probe", ("Зонд HW-080 (в грунте)", 20.0, 60.0, 1.6, "в грунте, на разъёме 2P"), "—"))
 for i, (k, (name, w, d, h, src), lvl) in enumerate(rows):
@@ -123,6 +122,8 @@ for s in [
     "Размеры — по листингам продавцов; у «мини»-модулей разных партий ±1–2 мм,",
     "перед печатью сверить с купленными платами (стойки/пазы подогнать).",
     "* Аккумулятор в списке не указан — заложен 1×18650 под TP4056.",
+    "ст. — TP4056 на ложементе задней стенки корпуса, гнездо в окне Type-C;",
+    "к полке — разъёмом 4P (B+ B− OUT+ OUT−), крышка снимается свободно.",
     "Модули крепятся саморезами М2 / на двусторонний скотч к крышке и полке.",
 ]:
     text(TX0, ny, s, 2.8, anchor="start", col="#333"); ny += 4.6

@@ -106,8 +106,19 @@ def body_sdf(x, y, z, O2, Cv2):
     sol = np.maximum(sol, -opening)
     # кабель-канал в ободе сзади
     sol = np.maximum(sol, -sd_box(x, y, z, 0, (r_open-2+CHAN_R)/2, H-12, 6.0, (CHAN_R-r_open+2)/2, 14.0))
-    # паз USB-C справа (открыт снизу)
-    sol = np.maximum(sol, -sd_box(x, y, z, (r_ledge+Rb+6)/2, -3.5, USB_Z/2-1, (Rb+6-r_ledge)/2, USB_W/2, USB_Z/2+1))
+    # ложемент платы зарядки на задней стенке: пол 2.5 мм + бортики по краям платы
+    yc0, yc1 = CHG_Y1 - 20.0, CHG_FRONT + 6.0
+    cradle = sd_box(x, y, z, 0, (yc0+yc1)/2, CHG_ZB-1.25, CHG_W/2+2.6, (yc1-yc0)/2, 1.25)
+    for sg in (-1, 1):
+        cradle = np.minimum(cradle, sd_box(x, y, z, sg*(CHG_W/2+1.45), (yc0+yc1)/2, CHG_ZB+1.25, 1.15, (yc1-yc0)/2, 1.25))
+    zf = CHG_ZB - 2.5                       # косынка 45° под полом — печать без поддержек
+    wedge = np.maximum(np.abs(x) - (CHG_W/2+2.6), ((zf - z) - (y - yc0))/math.sqrt(2))
+    cradle = np.minimum(cradle, np.maximum(wedge, z - zf))
+    sol = np.minimum(sol, np.maximum(cradle, outer))
+    # окно Type-C сзади + выборка изнутри под гнездо (стенка перед гнездом USB_SKIN)
+    hole = np.maximum(sd_round_rect(x, z - CHG_ZC, USB_HOLE[0]/2, USB_HOLE[1]/2, USB_HOLE[1]/2), CHG_FRONT - 4 - y)
+    rec = np.maximum(sd_round_rect(x, z - CHG_ZC, USB_REC[0]/2, USB_REC[1]/2, 1.0), np.maximum(CHG_Y1 - 8 - y, y - CHG_FRONT))
+    sol = np.maximum(sol, -np.minimum(hole, rec))
     # бобышки под винты крышки + отверстия Ø2.5
     for ang in BOSS_ANG:
         bx, by = BOSS_PCD/2*math.cos(math.radians(ang)), BOSS_PCD/2*math.sin(math.radians(ang))
@@ -204,7 +215,7 @@ def build_electronics():
             holder = box(cx_, cy_, z0+3, w, d, 6) - box(cx_, cy_, z0+4.5, w-6, d-3, 6)
             cell = Manifold.cylinder(65, 9.25, 9.25, 48).rotate([0, 90, 0]).translate([cx_-32.5, cy_, z0+1.5+9.25])
             parts[k] = holder + cell
-        elif k in ("jlcd", "jsoil"):
+        elif k in ("jlcd", "jsoil", "jchg"):
             parts[k] = box(cx_, cy_, z0+h/2, w, d, h) - box(cx_, cy_-0.6, z0+h/2+1.2, w-1.6, d-2.2, h)
         else:
             pcb_t = 1.6
@@ -216,13 +227,18 @@ def build_electronics():
             elif k == "boost":
                 m += box(cx_-6, cy_, z0+pcb_t+6, 12, 12, 12) + box(cx_+8, cy_, z0+pcb_t+3.5, 8, 8, 7) \
                      + box(cx_+15, cy_+4, z0+pcb_t+5, 9.5, 4.5, 10)
-            elif k == "chg":
-                m += box(cx_+w/2-3.2, cy_, z0+pcb_t+1.6, 7.5, 9, 3.2) + box(cx_-4, cy_, z0+pcb_t+0.6, 5, 5, 1.2)
             elif k == "soil":
                 m += box(cx_, cy_, z0+pcb_t+3, 9.5, 9.5, 6) + box(cx_-w/2+3, cy_, z0+pcb_t+4, 2.5, 10, 8)
             elif k == "dht":
                 m += box(cx_-4, cy_, z0+pcb_t+4.25, 15.5, 12, 8.5)
             parts[k] = m
+    # TP4056 на ложементе задней стенки, длинной стороной вдоль y, гнездо Type-C в окне
+    _, L, Wc, _, _ = PARTS["chg"]
+    parts["chg"] = (box(0, CHG_CY, CHG_ZB+0.8, Wc, L, 1.6)
+                    + box(0, CHG_FRONT-3.75, CHG_ZC, 8.94, 7.5, 3.26)        # гнездо, торец в CHG_FRONT
+                    + box(0, CHG_CY-4, CHG_ZB+1.6+0.6, 5, 5, 1.2)            # TP4056
+                    + box(-5, CHG_CY+2, CHG_ZB+1.6+0.6, 3, 3, 1.2)           # DW01
+                    + box(0, CHG_Y1-27, CHG_ZB+1.6+0.9, 9, 2.5, 1.8))        # контакты B+ B− OUT+ OUT−
     return parts
 
 def build_display():
@@ -263,7 +279,8 @@ def parts_meta(SOIL):
         f"Образующая — дуга R{ARC_R:.0f}; кромки верх/низ R{RIM_R:.0f}",
         f"Обод: сквозное Ø{2*r_open:.0f}, посадка вкладыша Ø{2*r_seat:.0f}×{SEAT_D}; кабель-канал 12×5 сзади",
         f"Блок экрана {POD_W:.1f}×{POD_H:.1f}, наклон {TILT:.0f}°, проём {SCR_W:.1f}×{SCR_H:.1f}",
-        f"4 бобышки Ø{BOSS_D:.0f} под М3 на Ø{BOSS_PCD:.0f}; паз USB-C {USB_W:.0f}×{USB_Z}"]),
+        f"4 бобышки Ø{BOSS_D:.0f} под М3 на Ø{BOSS_PCD:.0f}",
+        f"Сзади окно Type-C {USB_HOLE[0]}×{USB_HOLE[1]}, стенка перед гнездом {USB_SKIN}; ложемент платы зарядки на высоте {CHG_ZB:.0f}"]),
      ("liner", "Вкладыш", "Вкладыш (горшок с грунтом)", [f"Фланец Ø{2*LINER_FL_R:.1f}×{LINER_FL_T}, корпус Ø{2*LINER_TOP_R:.0f}→Ø{2*LINER_BOT_R:.0f}",
         f"Глубина {LINER_DEPTH:.0f}, стенка {LINER_T}, дно {LINER_BOT_T}, без дренажа", "Сзади паз 12×3 под провод зонда и трубку полива"]),
      ("soil", "Вкладыш", "Грунт", [f"Уровень на {H-SOIL:.0f} мм ниже обода", f"≈{math.pi*((LINER_TOP_R+LINER_BOT_R)/2-LINER_T)**2*(SOIL-zl)/1e6:.2f} л"]),
@@ -274,16 +291,18 @@ def parts_meta(SOIL):
      ("lcd_va", "Экран", "Видимая область", [f"{VA_W}×{VA_H}, 170×320 пикс."]),
      ("lcd_pcb", "Экран", "Плата TFT ST7789 1.9″", [f"{LCD_W:.0f}×{LCD_H:.0f}×{PCB_T}, полная толщина {LCD_TOTAL}", "8 выводов: GND VCC SCL SDA RES DC CS BLK"]),
      ("cable_lcd", "Экран", "Шлейф экрана", ["К разъёму JST-XH 8P на полке"]),
+     ("cable_chg", "Электроника", "Провод зарядки", ["4 провода: B+ B− к 18650, OUT+ OUT− к XL6009", "К разъёму JST-XH 4P на полке — крышка снимается"]),
      ("lid", "Крышка", "Донная крышка со стойками", [f"Ø{2*r_lid:.1f}×{LID_T:.0f}, утоплена на {LID_REC:.0f}", f"4×{SCREW} в бобышки корпуса",
         f"4 стойки Ø{STANDOFF_D:.0f}×{STANDOFF_H:.0f} под полку"]),
      ("feet", "Крышка", "Ножки", [f"4× Ø{FOOT_D:.0f}×{FOOT_H:.0f} на Ø{FOOT_PCD:.0f}"]),
      ("plate", "Крышка", "Полка (уровень 2)", [f"Ø{2*PLATE_R:.0f}×{PLATE_T:.0f} на высоте {Z_L2-PLATE_T:.0f}", "Отверстия: выход помпы Ø12, жгут Ø10"]),
     ]
     out = [dict(id=i, group=g, name=n, info=inf) for i, g, n, inf in m]
-    for k in ["esp", "drv", "boost", "chg", "soil", "dht", "pump", "bat", "jlcd", "jsoil"]:
+    for k in ["esp", "drv", "boost", "chg", "soil", "dht", "pump", "bat", "jlcd", "jsoil", "jchg"]:
         name, w, d, h, src = E(k)
-        out.append(dict(id="e_"+k, group="Электроника", name=name,
-                        info=[f"{w:g}×{d:g}×{h:g} мм", f"Уровень {lvl[k]} ({'на крышке' if lvl[k]==1 else 'на полке'})", src]))
+        where = (f"Уровень {lvl[k]} ({'на крышке' if lvl[k]==1 else 'на полке'})" if k in lvl
+                 else f"На ложементе задней стенки корпуса, гнездо Type-C в окне {USB_HOLE[0]}×{USB_HOLE[1]}")
+        out.append(dict(id="e_"+k, group="Электроника", name=name, info=[f"{w:g}×{d:g}×{h:g} мм", where, src]))
     return out
 
 def main():
@@ -303,7 +322,8 @@ def main():
     # жгут к экрану: от разъёма 8P к хвосту модуля
     hdr_end = np.array([0, -XM, zc]) + (LCD_H/2-3.0)*np.array([0, st, ct]) - (FACE_T+GLASS_T+PCB_T+8.5)*np.array([0, -ct, st])
     cable_lcd = tube_path([(-8, -16, Z_L2+7), (-8, -30, 60), (0, -48, 95), tuple(hdr_end)], 1.2)
-    for k, v in [("liner", liner), ("soil", soil), ("lid", lid), ("feet", feet), ("plate", plate),
+    cable_chg = tube_path([(24, 30, Z_L2+7), (24, 34, Z_L2+14), (6, CHG_Y1-27, CHG_ZB+3.5), (0, CHG_Y1-27, CHG_ZB+3)], 1.1)
+    for k, v in [("cable_chg", cable_chg), ("liner", liner), ("soil", soil), ("lid", lid), ("feet", feet), ("plate", plate),
                  ("lcd_glass", glass), ("lcd_va", va), ("lcd_pcb", lcd_pcb), ("probe", probe),
                  ("tube", tube), ("cable_soil", cable_soil), ("cable_lcd", cable_lcd)]:
         meshes[k] = to_tm(v)
@@ -312,7 +332,7 @@ def main():
 
     COL = {"body": "#f1efe9", "liner": "#c97a52", "soil": "#5b3d2a", "lid": "#d7dade", "feet": "#3a3c40",
            "plate": "#e9e1cf", "lcd_glass": "#1d2430", "lcd_va": "#59c2ff", "lcd_pcb": "#2f7d4f", "probe": "#c8a24a",
-           "tube": "#4aa3ff", "cable_soil": "#d0453a", "cable_lcd": "#7a4bd1"}
+           "tube": "#4aa3ff", "cable_soil": "#d0453a", "cable_lcd": "#7a4bd1", "cable_chg": "#e08a1e"}
     scene = trimesh.Scene()
     for k, m in meshes.items():
         col = COL.get(k) or COLORS.get(k[2:], "#888888")

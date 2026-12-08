@@ -50,6 +50,17 @@ def P(pts): return [(SX+x, Y(z)) for x,z in pts]
 for sgn, chan in ((1, False), (-1, True)):
     path([(SX+sgn*x, Y(z)) for x,z in wall_section(chan)], fill="url(#h)", sw=0.6)
 
+# --- зарядка TP4056 на задней стенке: ложемент с косынкой 45°, выборка и окно Type-C ---
+yc0, zf = CHG_Y1 - 20.0, CHG_ZB - 2.5
+zw = zf
+while CHG_Y1 - 20.0 + (zf - zw) < r_in(zw): zw -= 0.1
+cr = [(-yc0, CHG_ZB), (-r_in(CHG_ZB)-0.5, CHG_ZB), (-r_in(zw)-0.5, zw), (-yc0, zf)]
+path(P(cr), fill="url(#h)", sw=0.5)
+for hz, y_in, y_out in ((USB_REC[1]/2, r_in(CHG_ZC)-0.3, CHG_FRONT), (USB_HOLE[1]/2, CHG_FRONT-0.1, r_out(CHG_ZC)+0.3)):
+    path(P([(-y_in, CHG_ZC-hz), (-y_out, CHG_ZC-hz), (-y_out, CHG_ZC+hz), (-y_in, CHG_ZC+hz)]), fill="#fff", sw=0.4)
+rrect(SX-CHG_CY, Y(CHG_ZB+0.8), PARTS["chg"][1], 1.6, 0.3, fill=COLORS["chg"], sw=0.3, op=0.6)
+rrect(SX-(CHG_FRONT-3.75), Y(CHG_ZC), 7.5, 3.26, 0.4, fill="#9aa3ad", sw=0.3)
+
 # --- блок экрана ---
 zb1, zb2 = J1[1]+12, J2[1]-10
 B1, B2 = (r_out(zb1),zb1), (r_out(zb2),zb2)
@@ -172,6 +183,8 @@ leader(SX-CHAN_R+0.5,Y(H-5),L_,Y(H+6),"кабель-канал 12×5 (тыл)","
 leader(SX-40,Y(SOIL+5),L_,Y(H-14),"трубка полива","end")
 leader(SX-18,Y(SOIL-30),L_,Y(H-40),"зонд HW-080","end")
 leader(SX-LINER_BOT_R+3,Y(zl+1),L_,Y(zl-6),"вкладыш, стенка 2","end")
+leader(SX-CHG_FRONT+0.5,Y(CHG_ZC),L_,Y(50),f"окно Type-C {USB_HOLE[0]}×{USB_HOLE[1]}","end")
+leader(SX-CHG_CY+6,Y(CHG_ZB-1),L_,Y(40),"TP4056 на ложементе","end")
 R_ = SX+Rm+22
 leader(SX+r_seat-1,Y(H-1),R_,Y(H+6),f"посадка вкладыша Ø{2*r_seat:.0f}×{SEAT_D}")
 leader(SX+r_out(H)-1.5,Y(H-1.5),R_,Y(H-2),f"кромка R{RIM_R:.0f}")
@@ -209,16 +222,16 @@ path([(TX+x,TY+y) for x,y in pl], closed=False, sw=0.6)
 circle(TX,TY,Rt,sw=0.7); circle(TX,TY,Rt-RIM_R,sw=0.3,dash="1.5 1")
 circle(TX,TY,LINER_FL_R,fill="#dfe8d8",sw=0.5)
 circle(TX,TY,LINER_TOP_R-LINER_T,fill="#d9c3a5",sw=0.5)
-# кабель-канал сзади (верх листа) и паз USB-C справа (скрыт, снизу)
+# кабель-канал сзади (верх листа)
 path([(TX-6,TY-r_open+1),(TX-6,TY-CHAN_R),(TX+6,TY-CHAN_R),(TX+6,TY-r_open+1)], fill="#fff", sw=0.5)
-uy = -(-3.5)   # TP4056 по y = −3.5 плана → на листе +3.5 (ближе к фронту)
-path([(TX+r_ledge,TY+uy-USB_W/2),(TX+Rb,TY+uy-USB_W/2),(TX+Rb,TY+uy+USB_W/2),(TX+r_ledge,TY+uy+USB_W/2)], sw=0.4, dash="1.5 1")
+# окно Type-C сзади (скрыто: ниже экватора, на высоте CHG_ZC)
+path([(TX-USB_HOLE[0]/2,TY-r_in(CHG_ZC)),(TX-USB_HOLE[0]/2,TY-r_out(CHG_ZC)),(TX+USB_HOLE[0]/2,TY-r_out(CHG_ZC)),(TX+USB_HOLE[0]/2,TY-r_in(CHG_ZC))], sw=0.4, dash="1.5 1")
 for a in BOSS_ANG:
     circle(TX+BOSS_PCD/2*math.cos(math.radians(a)), TY-BOSS_PCD/2*math.sin(math.radians(a)), BOSS_D/2, sw=0.3, dash="1.5 1")
 line(TX-Rm-6,TY,TX+Rm+6,TY,THIN,"6 1.5 1 1.5"); line(TX,TY-Rm-6,TX,TY+Rm+6,THIN,"6 1.5 1 1.5")
 text(TX,TY+ymax+6,"блок экрана (фронт)",3.4)
 text(TX,TY-Rt-3,"кабель-канал (тыл)",3.2)
-text(TX+Rb+2,TY+uy+1,"USB-C",3.2,anchor="start")
+text(TX+USB_HOLE[0]/2+2,TY-r_out(CHG_ZC)+2.5,"Type-C",3.2,anchor="start")
 text(TX,TY+4,"грунт",3.6,col="#8a6a44")
 hdim(TX-Rt,TX+Rt,TY-Rm-10,TY,TY,f"Ø{D_TOP:.0f}")
 hdim(TX-r_open,TX+r_open,TY-r_open+12,TY,TY,f"Ø{2*r_open:.0f} сквозное",3.4)
@@ -233,8 +246,8 @@ notes = [
  f"3. Вкладыш (отдельная деталь): фланец Ø{2*LINER_FL_R:.1f}×{LINER_FL_T}, Ø{2*LINER_TOP_R:.0f}→Ø{2*LINER_BOT_R:.0f},",
  f"   глубина {LINER_DEPTH:.0f}, без дренажа. Сзади паз {LINER_NOTCH[0]:.0f}×3 под провод зонда и трубку.",
  f"4. Крышка Ø{2*r_lid:.1f}×{LID_T:.0f}, утоплена на {LID_REC:.0f}; 4×{SCREW} в бобышки Ø{BOSS_D:.0f} на Ø{BOSS_PCD:.0f}, 45°.",
- f"   Вся электроника, кроме экрана и зонда, — на крышке (2 яруса), см. лист 2.",
- f"5. Экран и зонд HW-080 — на разъёмах JST-XH (8P и 2P) на уровне 2.",
+ f"   Электроника — на крышке (2 яруса, лист 2), кроме экрана, зонда и TP4056.",
+ f"5. TP4056 — на ложементе задней стенки, окно Type-C {USB_HOLE[0]}×{USB_HOLE[1]}; экран, зонд и зарядка — на разъёмах JST-XH 8P, 2P, 4P.",
  f"6. Блок экрана {POD_W:.1f}×{POD_H:.1f}, наклон {TILT:.0f}°, вылет {OUT_TOP:.1f}/{OUT_MID:.1f}/{OUT_BOT:.1f}; проём {SCR_W:.1f}×{SCR_H:.1f}.",
  f"7. С ножками общая высота {H+FOOT_H-LID_REC:.0f} мм.",
 ]

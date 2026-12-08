@@ -103,9 +103,9 @@ ground.rotation.x = -Math.PI/2; ground.position.y = -2.05; ground.receiveShadow 
 const cutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);   // разрез A–A: оставляем x ≤ 0
 // разнос: смещение каждой детали при значении ползунка 1 (мм, Y вверх, +Z — фронт с экраном)
 const EX = {liner:[0,95,0], soil:[0,95,0], probe:[0,95,0], lcd_glass:[0,0,55], lcd_va:[0,0,55], lcd_pcb:[0,0,45],
-  lid:[0,-120,0], feet:[0,-130,0], e_bat:[0,-120,0], e_pump:[0,-120,0], e_boost:[0,-120,0], e_chg:[0,-120,0],
-  plate:[0,-75,0], e_esp:[0,-60,0], e_drv:[0,-60,0], e_soil:[0,-60,0], e_dht:[0,-60,0], e_jlcd:[0,-60,0], e_jsoil:[0,-60,0]};
-const WIRES = ['tube','cable_soil','cable_lcd'];
+  lid:[0,-120,0], feet:[0,-130,0], e_bat:[0,-120,0], e_pump:[0,-120,0], e_boost:[0,-120,0], e_chg:[0,0,-70],
+  plate:[0,-75,0], e_esp:[0,-60,0], e_drv:[0,-60,0], e_soil:[0,-60,0], e_dht:[0,-60,0], e_jlcd:[0,-60,0], e_jsoil:[0,-60,0], e_jchg:[0,-60,0]};
+const WIRES = ['tube','cable_soil','cable_lcd','cable_chg'];
 
 const meshes = {}, base = {}, state = {}; let meta = [], sel = null, cut = false;
 function hex(m){ return '#' + m.material.color.clone().convertLinearToSRGB().getHexString(); }
