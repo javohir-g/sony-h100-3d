@@ -4,69 +4,133 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Умный горшок — 3D</title>
-<meta name="claude:search" content="Интерактивная 3D-модель умного горшка для комнатных растений: корпус с наклонным экраном, вкладыш с грунтом, донная крышка с электроникой в два яруса. Модель вращается мышью или пальцем, детали включаются и выключаются списком, есть разнесённый вид и разрез, по клику показываются размеры детали. Похоже на просмотрщик CAD-сборки.">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<meta name="claude:search" content="Интерактивная 3D-модель умного горшка для комнатных растений: корпус с наклонным экраном, вкладыш с грунтом, донная крышка с электроникой в два яруса. Модель вращается мышью или пальцем, детали показаны карточками с миниатюрами, их можно искать, скрывать, разносить и смотреть в разрезе; карточка детали показывает размеры. Оформлено как приложение-магазин растений: салатовый фон, чёрные скруглённые панели, лаймовые акценты.">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: спокойная инженерная витрина, без лишнего
-   IDEA: сборочный чертёж, который можно разобрать руками
-   PICTURE: модель горшка на весь экран, детали в списке как спецификация
-   COLOUR and TYPE: светлая студия, терракота вкладыша как акцент, Manrope
-   LAYOUT: сцена во весь экран, слева спецификация, снизу пульт, справа карточка детали */
-:root{color-scheme:light dark;--bg1:light-dark(#ffffff,#22252b);--bg2:light-dark(#e9ebee,#15171b);--ink:light-dark(#1b1c1f,#eceef1);--mut:light-dark(#5d6168,#a3a8b0);--panel:light-dark(rgba(255,255,255,.84),rgba(30,33,38,.86));--line:light-dark(rgba(0,0,0,.08),rgba(255,255,255,.1));--acc:#c46a3f}
+:root{color-scheme:light dark;--bg:light-dark(#e2ffad,#0d100b);--dk:#141613;--dk2:#1f221d;--lime:#d4ff4f;--lav:#cdcaff;--card:light-dark(#f1f1ee,#e9e9e5);--ink:light-dark(#141613,#eef2e8);--on:#141613;--mut:#9aa092}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(80% 70% at 55% 45%,var(--bg1) 0%,var(--bg2) 100%);color:var(--ink);font:15px/1.4 Manrope,system-ui,sans-serif}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-h1{position:fixed;top:16px;left:20px;margin:0;font-size:20px;font-weight:800;letter-spacing:-.01em;pointer-events:none}
-h1 small{display:block;font-size:13px;font-weight:600;color:var(--mut)}
-.card{background:var(--panel);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
-#spec{position:fixed;left:16px;top:76px;width:260px;max-height:calc(100% - 180px);overflow:auto;padding:8px 6px}
-#spec summary{list-style:none;cursor:pointer;font-weight:800;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;min-height:40px}
-#spec summary::-webkit-details-marker{display:none}
-.grp{margin:2px 0 6px}
-.gh{display:flex;align-items:center;gap:8px;padding:6px 10px;font-weight:700;font-size:13px;color:var(--mut)}
-.row{display:flex;align-items:center;gap:8px;padding:0 6px 0 10px;border-radius:10px;min-height:36px;cursor:pointer}
-.row:hover{background:var(--line)}.row.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
-.row span{flex:1;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sw{width:12px;height:12px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.15)}
-input[type=checkbox]{width:18px;height:18px;accent-color:var(--acc);margin:0;flex:none;cursor:pointer}
-#bar{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;width:min(620px,calc(100% - 24px));justify-content:center}
-#bar label{display:flex;align-items:center;gap:10px;flex:1 1 200px;padding:0 10px;font-weight:700;font-size:14px}
-input[type=range]{flex:1;accent-color:var(--acc);height:40px}
-button{font:700 14px Manrope,system-ui,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer}
-button:hover{background:var(--line)}button[aria-pressed=true]{background:var(--ink);color:var(--bg1)}
-button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#info{position:fixed;right:16px;top:76px;width:300px;padding:14px 16px;display:none}
-#info.on{display:block}
-#info h2{margin:0 0 2px;font-size:18px;line-height:1.2}
-#info .g{font-size:12px;color:var(--mut);font-weight:700;margin-bottom:8px}
-#info ul{margin:0;padding-left:18px;font-size:14px}#info li{margin:3px 0}
-#info button{position:absolute;top:8px;right:8px;min-height:32px;padding:0 10px;border:0}
-#tip{position:fixed;pointer-events:none;background:var(--panel);border:1px solid var(--line);padding:5px 10px;border-radius:8px;font-weight:700;font-size:13px;transform:translate(-50%,-150%);white-space:nowrap;opacity:0;transition:opacity .12s}
-#load{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;font-weight:700}
-#load .b{width:220px;height:6px;border-radius:9px;background:var(--line);margin-top:10px;overflow:hidden}
-#load .b i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
-@media(max-width:760px){
- h1{font-size:17px;top:12px;left:14px}
- #spec{top:auto;left:12px;right:12px;width:auto;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 112px);max-height:42vh}
- #spec:not([open]){width:auto;right:auto}
- #info{left:12px;right:12px;width:auto;top:64px}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 Onest,system-ui,sans-serif;overflow-x:clip}
+button{font:700 14px Onest,system-ui,sans-serif;cursor:pointer;border:0;color:inherit;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#app{height:100%;display:grid;grid-template-columns:360px minmax(0,1fr) 340px;gap:20px;padding:20px max(20px,env(safe-area-inset-right))}
+.panel{background:var(--dk);color:#f2f5ec;border-radius:32px;box-shadow:0 30px 60px -30px rgba(20,30,0,.45)}
+/* левая панель: каталог деталей */
+#cat{display:flex;flex-direction:column;padding:22px 18px 18px;overflow:hidden}
+#cat header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:0 4px}
+h1{margin:0;font-size:30px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h1 b{color:var(--lime);font-weight:800}
+.sub{margin:8px 4px 16px;font-size:13px;color:var(--mut)}
+.sq{width:44px;height:44px;border-radius:14px;background:var(--lime);color:var(--on);display:grid;place-items:center;flex:none}
+#find{display:flex;align-items:center;gap:8px;background:var(--lime);color:var(--on);border-radius:18px;padding:4px 4px 4px 14px;border:3px solid var(--lime)}
+#q{flex:1;border:0;background:none;font:600 16px Onest,system-ui,sans-serif;color:var(--on);min-height:40px;outline:0}
+#q::placeholder{color:#3d4a12}
+#find .sq{background:var(--dk);color:var(--lime);width:42px;height:42px}
+#chips{display:flex;gap:6px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}
+#chips button{flex:none;min-height:36px;padding:0 14px;border-radius:999px;background:var(--dk2);color:#cfd6c4;font-size:13px}
+#chips button[aria-pressed=true]{background:#fff;color:var(--on)}
+#grid{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:10px 2px 4px;align-content:start;grid-auto-rows:max-content;scrollbar-width:thin}
+.it>*{flex:none}
+.it{position:relative;border-radius:24px;padding:10px 12px 12px;color:var(--on);text-align:left;display:flex;flex-direction:column;gap:2px;min-height:178px;transition:transform .15s}
+.it:nth-child(4n+1),.it:nth-child(4n+4){background:var(--lime)}.it:nth-child(4n+2),.it:nth-child(4n+3){background:var(--lav)}
+.it.sel{outline:3px solid #fff;outline-offset:-3px}.it.off{opacity:.45}
+.it img{width:100%;height:96px;object-fit:contain;margin-bottom:4px}
+.it .n,.it .v{display:block;overflow:hidden;max-height:2.4em}
+.it .n{font-size:12px;font-weight:600;line-height:1.2}
+.it .v{font-size:16px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.eye{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;background:#fff;color:var(--on);display:grid;place-items:center}
+.eye svg{width:16px;height:16px}
+.it:hover{transform:translateY(-2px)}
+/* сцена */
+#stage{position:relative;border-radius:40px;background:var(--card);overflow:hidden;min-height:380px}
+#title{position:absolute;left:0;right:0;top:6%;text-align:center;margin:0;font-weight:800;font-size:clamp(44px,8vw,120px);line-height:.92;letter-spacing:-.03em;color:#141613;pointer-events:none;user-select:none}
+#title span{display:block;color:#a9ada4}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#pill{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;background:var(--lime);border-radius:999px;width:min(520px,calc(100% - 28px));box-shadow:0 14px 30px -14px rgba(0,0,0,.4);color:var(--on)}
+.rb{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--on);color:var(--lime)}
+.rb.lt{background:transparent;color:var(--on)}.rb[aria-pressed=true]{background:#fff;color:var(--on)}
+#pill label{flex:1;display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px;padding:0 6px}
+input[type=range]{flex:1;accent-color:var(--on);height:40px}
+#tip{position:fixed;pointer-events:none;background:var(--dk);color:#fff;padding:6px 12px;border-radius:12px;font-weight:700;font-size:13px;transform:translate(-50%,-150%);white-space:nowrap;opacity:0;transition:opacity .12s}
+#load{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);text-align:center;font-weight:700;color:var(--on)}
+#load .b{width:220px;height:8px;border-radius:9px;background:#dadbd5;margin-top:10px;overflow:hidden}
+#load .b i{display:block;height:100%;width:0;background:var(--on);transition:width .2s}
+/* правая панель: карточка детали */
+#det{display:flex;flex-direction:column;overflow:hidden}
+#ph{position:relative;margin:10px 10px 0;border-radius:26px;background:var(--card);aspect-ratio:1.15;display:grid;place-items:center;flex:none}
+#ph img{width:82%;height:82%;object-fit:contain}
+#ph .rb{position:absolute;top:12px;width:44px;height:44px;border-radius:14px;background:var(--lime);color:var(--on)}
+#back{left:12px}#vis{right:12px}
+#dots{display:flex;justify-content:center;gap:5px;padding:12px 0 4px}#dots i{width:6px;height:6px;border-radius:9px;background:#555b50}#dots i:first-child{width:22px;background:var(--lime)}
+#body{flex:1;display:flex;flex-direction:column;margin:8px 0 0;background:var(--lime);border-radius:30px 30px 32px 32px;overflow:hidden}
+#head{padding:16px 18px 12px;color:var(--on);display:flex;justify-content:space-between;gap:12px;align-items:center}
+#dn{margin:0;font-size:20px;line-height:1.15;font-weight:800}
+#dg{font-size:13px;font-weight:600}
+#cnt{flex:none;display:flex;align-items:center;gap:8px;background:var(--on);color:#fff;border-radius:999px;padding:6px 12px;font-weight:700;font-size:13px}
+#inner{flex:1;background:var(--dk);border-radius:28px 28px 0 0;padding:16px 18px;overflow:auto}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+#stats div{display:flex;flex-direction:column;align-items:center;gap:6px}
+#stats small{font-size:11px;color:var(--mut);line-height:1.1}
+#stats b{font-size:14px;color:var(--lime);line-height:1.1;overflow-wrap:anywhere}
+#stats i{width:52px;height:52px;border-radius:50%;background:#fff;color:var(--on);display:grid;place-items:center;font:800 18px Onest,sans-serif;font-style:normal}
+#inner h3{margin:16px 0 6px;font-size:14px;display:flex;justify-content:space-between}
+#about{margin:0;padding:0;list-style:none;font-size:13px;color:#c9cfbf}
+#about li{padding:6px 0;border-bottom:1px solid #2b2f27}
+#foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 18px;color:var(--on)}
+#foot small{display:block;font-size:12px;font-weight:600}#foot b{font-size:24px;font-weight:800;line-height:1.1}
+#go{display:flex;align-items:center;gap:8px;background:var(--on);color:var(--lime);border-radius:18px;min-height:52px;padding:0 18px}
+@media(max-width:1180px){
+ #app{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:minmax(420px,1fr) auto;height:auto;min-height:100%}
+ #stage{grid-column:1;grid-row:1}#det{grid-column:2;grid-row:1}#cat{grid-column:1/-1;grid-row:2;max-height:none}
+ #grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));overflow:visible}
 }
-@media(prefers-reduced-motion:reduce){#tip{transition:none}}
+@media(max-width:760px){
+ #app{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 16px}
+ #stage{grid-column:1;grid-row:1;height:64vh;min-height:360px;border-radius:30px}
+ #det{grid-column:1;grid-row:2}#cat{grid-column:1;grid-row:3}
+ #ph{display:none}#dots{display:none}#body{margin:0}
+ h1{font-size:26px}
+}
+@media(min-width:1181px){html,body{overflow:hidden}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="3D-модель умного горшка"></canvas>
-<h1>Умный горшок<small>сборка: корпус, вкладыш, крышка, электроника</small></h1>
-<details id="spec" class="card" open><summary>Детали <span id="cnt" style="color:var(--mut);font-weight:600"></span></summary><div id="list"></div></details>
-<div id="bar" class="card">
-  <label>Разнести <input id="ex" type="range" min="0" max="1" step="0.01" value="0" aria-label="Разнести детали"></label>
-  <button id="cut" aria-pressed="false">Разрез</button>
-  <button id="reset">Вид</button>
+<div id="app">
+ <aside id="cat" class="panel">
+  <header><h1>Соберём твой<br><b>умный горшок!</b></h1><button class="sq" id="all" aria-label="Показать все детали"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="2"/><rect x="14" y="4" width="6" height="6" rx="2"/><rect x="4" y="14" width="6" height="6" rx="2"/><rect x="14" y="14" width="6" height="6" rx="2"/></svg></button></header>
+  <p class="sub">Корпус, вкладыш, крышка и электроника — каждую деталь можно покрутить.</p>
+  <div id="find"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Найти деталь" aria-label="Найти деталь"><button class="sq" id="clr" aria-label="Сбросить поиск и фильтр"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></div>
+  <div id="chips"></div>
+  <div id="grid"></div>
+ </aside>
+ <main id="stage">
+  <p id="title">Умный<span>горшок</span></p>
+  <canvas id="c" aria-label="3D-модель умного горшка"></canvas>
+  <div id="load">Загрузка модели… <span id="pct">0%</span><div class="b"><i id="pb"></i></div></div>
+  <div id="pill">
+   <button class="rb" id="reset" aria-label="Вернуть вид"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></button>
+   <button class="rb lt" id="cut" aria-pressed="false" aria-label="Разрез"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/></svg></button>
+   <label>Разнести <input id="ex" type="range" min="0" max="1" step="0.01" value="0" aria-label="Разнести детали"></label>
+  </div>
+ </main>
+ <aside id="det" class="panel">
+  <div id="ph"><img id="pimg" alt=""><button class="rb" id="back" aria-label="Снять выбор"><svg viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><button class="rb" id="vis" aria-label="Скрыть или показать деталь"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <div id="dots"><i></i><i></i><i></i></div>
+  <div id="body">
+   <div id="head"><div><h2 id="dn">Умный горшок</h2><div id="dg">Сборка целиком</div></div><span id="cnt">25 деталей</span></div>
+   <div id="inner">
+    <div id="stats"></div>
+    <h3>Описание <span>⌄</span></h3>
+    <ul id="about"></ul>
+   </div>
+   <div id="foot"><div><small>Видно на сцене</small><b id="shown">—</b></div><button id="go"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7M5 14l7 7 7-7"/></svg><span id="gol">Разнести</span></button></div>
+  </div>
+ </aside>
 </div>
-<div id="info" class="card" role="status"><button id="x" aria-label="Закрыть">✕</button><h2 id="in"></h2><div class="g" id="ig"></div><ul id="il"></ul></div>
 <div id="tip"></div>
-<div id="load">Загрузка модели… <span id="pct">0%</span><div class="b"><i id="pb"></i></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -76,7 +140,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const canvas = $('c');
+const canvas = $('c'), stage = $('stage');
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.outputEncoding = THREE.sRGBEncoding;
@@ -84,20 +148,22 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.localClippingEnabled = true;
 const scene = new THREE.Scene();
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.04).texture;
-const cam = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+const envTex = new THREE.PMREMGenerator(renderer).fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+const cam = new THREE.PerspectiveCamera(30, 1, 1, 5000);
 const ctl = new THREE.OrbitControls(cam, canvas);
 ctl.enableDamping = true; ctl.minDistance = 120; ctl.maxDistance = 1400;
-const HOME = {pos:new THREE.Vector3(110, 220, 480), tgt:new THREE.Vector3(0, 70, 0)};
+const HOME = {pos:new THREE.Vector3(110, 190, 560), tgt:new THREE.Vector3(0, 92, 0)};
 let ex = 0;
-function home(){ ctl.target.copy(HOME.tgt); cam.position.copy(HOME.pos).sub(HOME.tgt).multiplyScalar(1 + 0.7*ex).add(HOME.tgt); ctl.update(); }
+let moved = false;   // пока модель не трогали, вид подстраивается под размер сцены
+function home(){ moved = false; const fit = Math.max(1, 1.1/Math.sqrt(cam.aspect || 1)); ctl.target.copy(HOME.tgt); cam.position.copy(HOME.pos).sub(HOME.tgt).multiplyScalar((1 + 0.7*ex)*fit).add(HOME.tgt); ctl.update(); }
 home();
 const sun = new THREE.DirectionalLight(0xffffff, 1.4);
 sun.position.set(180, 420, 260); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, {left:-220, right:220, top:220, bottom:-220, near:10, far:1200});
 scene.add(sun, new THREE.HemisphereLight(0xffffff, 0xd8d2c8, 0.35));
-const ground = new THREE.Mesh(new THREE.CircleGeometry(600, 64), new THREE.ShadowMaterial({opacity:.16}));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(600, 64), new THREE.ShadowMaterial({opacity:.18}));
 ground.rotation.x = -Math.PI/2; ground.position.y = -2.05; ground.receiveShadow = true; scene.add(ground);
 
 const cutPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0);   // разрез A–A: оставляем x ≤ 0
@@ -106,56 +172,107 @@ const EX = {liner:[0,95,0], soil:[0,95,0], probe:[0,95,0], lcd_glass:[0,0,55], l
   lid:[0,-120,0], feet:[0,-130,0], e_bat:[0,-120,0], e_pump:[0,-120,0], e_boost:[0,-120,0], e_chg:[0,0,-70],
   plate:[0,-75,0], e_esp:[0,-60,0], e_drv:[0,-60,0], e_soil:[0,-60,0], e_dht:[0,-60,0], e_jlcd:[0,-60,0], e_jsoil:[0,-60,0], e_jchg:[0,-60,0]};
 const WIRES = ['tube','cable_soil','cable_lcd','cable_chg'];
+const EYE = '<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/></svg>';
+const POT = {name:'Умный горшок', group:'Сборка целиком',
+  stats:[['Ø','Диаметр','150'],['↕','Высота','150 мм'],['▭','Экран','1.9″'],['∠','Наклон','5°']],
+  info:['Корпус-бочка Ø120/150/120, высота 150, экран TFT 170×320 смотрит вверх на 5°',
+        'Сверху вставляется вкладыш с грунтом, снизу — крышка с электроникой на 4 винтах',
+        'Сзади окно Type-C для зарядки 18650 через TP4056',
+        'Нажмите на деталь в модели или в списке, чтобы увидеть её размеры']};
 
-const meshes = {}, base = {}, state = {}; let meta = [], sel = null, cut = false;
-function hex(m){ return '#' + m.material.color.clone().convertLinearToSRGB().getHexString(); }
+const meshes = {}, base = {}, state = {}, thumbs = {}; let meta = [], sel = null, cut = false, grp = 'Все';
 
-function buildList(){
-  const groups = [...new Set(meta.map(p => p.group))];
-  $('list').innerHTML = groups.map(g => {
-    const ps = meta.filter(p => p.group === g && meshes[p.id]);
-    return `<div class="grp"><label class="gh"><input type="checkbox" data-g="${esc(g)}" checked>${esc(g)}</label>` +
-      ps.map(p => `<div class="row" data-id="${esc(p.id)}"><input type="checkbox" data-id="${esc(p.id)}" checked aria-label="${esc(p.name)}">` +
-        `<i class="sw" style="background:${hex(meshes[p.id])}"></i><span>${esc(p.name)}</span></div>`).join('') + `</div>`;
-  }).join('');
-  $('cnt').textContent = meta.filter(p => meshes[p.id]).length;
+// миниатюры деталей: отдельный маленький рендер каждой детали
+function makeThumbs(){
+  const r = new THREE.WebGLRenderer({antialias:true, alpha:true, preserveDrawingBuffer:true});
+  r.setSize(240, 200); r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.ACESFilmicToneMapping;
+  const s = new THREE.Scene(); s.environment = new THREE.PMREMGenerator(r).fromScene(new THREE.RoomEnvironment(), 0.04).texture;
+  const l = new THREE.DirectionalLight(0xffffff, 1.2); l.position.set(1, 2, 1.5); s.add(l);
+  const c = new THREE.PerspectiveCamera(28, 1.2, 0.1, 5000), dir = new THREE.Vector3(0.55, 0.5, 1).normalize();
+  const all = new THREE.Group(); s.add(all);
+  const shot = objs => {
+    all.clear(); for (const o of objs){ const m = new THREE.Mesh(o.geometry, o.material); m.applyMatrix4(o.matrixWorld); all.add(m); }
+    const sp = new THREE.Box3().setFromObject(all).getBoundingSphere(new THREE.Sphere());
+    c.position.copy(sp.center).addScaledVector(dir, sp.radius * 3.1); c.lookAt(sp.center);
+    c.near = sp.radius*0.5; c.far = sp.radius*10; c.updateProjectionMatrix();
+    r.render(s, c); return r.domElement.toDataURL('image/png');
+  };
+  for (const id in meshes) thumbs[id] = shot([meshes[id]]);
+  thumbs.__pot = shot(Object.values(meshes));
+  r.dispose();
 }
-function setVis(id, v){ state[id] = v; apply(); const cb = document.querySelector(`#list input[data-id="${id}"]`); if (cb) cb.checked = v; }
+
+function vis(id){ return state[id] !== false; }
+function buildChips(){
+  const gs = ['Все', ...new Set(meta.map(p => p.group))];
+  $('chips').innerHTML = gs.map(g => `<button aria-pressed="${g === grp}" data-g="${esc(g)}">${esc(g)}</button>`).join('');
+}
+function buildGrid(){
+  const q = $('q').value.trim().toLowerCase();
+  const ps = meta.filter(p => meshes[p.id] && (grp === 'Все' || p.group === grp) && (!q || (p.name + ' ' + p.info.join(' ')).toLowerCase().includes(q)));
+  $('grid').innerHTML = ps.map(p => `<div class="it${p.id === sel ? ' sel' : ''}${vis(p.id) ? '' : ' off'}" data-id="${esc(p.id)}" role="button" tabindex="0">` +
+    `<button class="eye" data-eye="${esc(p.id)}" aria-label="${vis(p.id) ? 'Скрыть' : 'Показать'}: ${esc(p.name)}">${vis(p.id) ? EYE : EYE_OFF}</button>` +
+    `<img src="${thumbs[p.id] || ''}" alt=""><span class="n">${esc(p.name)}</span><span class="v">${esc(p.info[0].split(',')[0])}</span></div>`).join('') ||
+    '<p class="sub">Ничего не нашлось</p>';
+}
 function apply(){
   for (const id in meshes){
     const m = meshes[id], o = EX[id] || [0,0,0];
     m.position.set(base[id].x + o[0]*ex, base[id].y + o[1]*ex, base[id].z + o[2]*ex);
-    m.visible = state[id] !== false && !(WIRES.includes(id) && ex > 0.02);
+    m.visible = vis(id) && !(WIRES.includes(id) && ex > 0.02);
   }
-  for (const g of document.querySelectorAll('#list input[data-g]')){
-    const ids = meta.filter(p => p.group === g.dataset.g && meshes[p.id]).map(p => p.id);
-    const on = ids.filter(i => state[i] !== false).length;
-    g.checked = on === ids.length; g.indeterminate = on > 0 && on < ids.length;
-  }
+  const ids = meta.filter(p => meshes[p.id]).map(p => p.id);
+  $('shown').textContent = `${ids.filter(vis).length} из ${ids.length}`;
+  $('cnt').textContent = `${ids.length} деталей`;
+  $('gol').textContent = ex > 0.5 ? 'Собрать' : 'Разнести';
+  $('vis').innerHTML = !sel || vis(sel) ? EYE : EYE_OFF;
+}
+function setVis(id, v){ state[id] = v; apply(); buildGrid(); }
+function stats(p){
+  const m = p.info[0].match(/(\d+(?:\.\d+)?)×(\d+(?:\.\d+)?)(?:×(\d+(?:\.\d+)?))?/);
+  if (!m) return [['Ø','Группа',p.group.split(' ')[0]],['●','Видна',vis(p.id)?'да':'нет']];
+  return [['Ш','Ширина',m[1]],['Г','Глубина',m[2]],...(m[3] ? [['В','Высота',m[3]]] : []),['мм','Ед.','мм']];
+}
+function show(p){
+  $('dn').textContent = p.name; $('dg').textContent = p.group;
+  $('stats').innerHTML = p.stats.map(([i, l, v]) => `<div><small>${esc(l)}</small><b>${esc(v)}</b><i>${esc(i)}</i></div>`).join('');
+  $('about').innerHTML = p.info.map(s => `<li>${esc(s)}</li>`).join('');
+  $('pimg').src = (p.id ? thumbs[p.id] : thumbs.__pot) || '';
 }
 function select(id){
   if (sel && meshes[sel]) meshes[sel].material.emissive.setHex(0x000000);
-  for (const r of document.querySelectorAll('.row')) r.classList.toggle('sel', r.dataset.id === id);
-  sel = id;
   const p = meta.find(q => q.id === id);
-  if (!p){ $('info').classList.remove('on'); return; }
-  meshes[id].material.emissive.setHex(0x3a2412);
-  $('in').textContent = p.name; $('ig').textContent = p.group;
-  $('il').innerHTML = p.info.map(s => `<li>${esc(s)}</li>`).join('');
-  $('info').classList.add('on');
+  sel = p ? id : null;
+  if (p){ meshes[id].material.emissive.setHex(0x34450a); show({...p, stats:stats(p)}); }
+  else show(POT);
+  apply(); buildGrid();
 }
 
-$('list').addEventListener('change', e => {
-  const t = e.target;
-  if (t.dataset.id) setVis(t.dataset.id, t.checked);
-  if (t.dataset.g){ for (const p of meta) if (p.group === t.dataset.g && meshes[p.id]) state[p.id] = t.checked;
-    for (const cb of document.querySelectorAll('#list input[data-id]')) cb.checked = state[cb.dataset.id] !== false; apply(); }
+$('grid').addEventListener('click', e => {
+  const b = e.target.closest('[data-eye]'); if (b){ setVis(b.dataset.eye, !vis(b.dataset.eye)); return; }
+  const it = e.target.closest('.it'); if (it) select(it.dataset.id === sel ? null : it.dataset.id);
 });
-$('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r && e.target.tagName !== 'INPUT') select(r.dataset.id); });
-$('ex').addEventListener('input', e => {
-  const nx = +e.target.value, k = (1 + 0.7*nx) / (1 + 0.7*ex);
+$('grid').addEventListener('keydown', e => { const it = e.target.closest('.it'); if (it && (e.key === 'Enter' || e.key === ' ') && e.target === it){ e.preventDefault(); select(it.dataset.id); } });
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (b){ grp = b.dataset.g; buildChips(); buildGrid(); } });
+$('q').addEventListener('input', buildGrid);
+$('clr').addEventListener('click', () => { $('q').value = ''; grp = 'Все'; buildChips(); buildGrid(); });
+$('all').addEventListener('click', () => { for (const id in meshes) state[id] = true; apply(); buildGrid(); });
+$('back').addEventListener('click', () => select(null));
+$('vis').addEventListener('click', () => { if (sel) setVis(sel, !vis(sel)); });
+function setEx(nx){
+  const k = (1 + 0.7*nx) / (1 + 0.7*ex);
   cam.position.sub(ctl.target).multiplyScalar(k).add(ctl.target);   // отдаляем камеру, чтобы разнесённые детали влезли
-  ex = nx; apply();
+  ex = nx; $('ex').value = nx; apply();
+}
+$('ex').addEventListener('input', e => setEx(+e.target.value));
+let anim = 0;
+$('go').addEventListener('click', () => {
+  const from = ex, to = ex > 0.5 ? 0 : 1, t0 = performance.now(), my = ++anim;
+  const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const step = t => { if (my !== anim) return; const k = quick ? 1 : Math.min(1, (t - t0)/600);
+    setEx(from + (to - from)*(1 - (1 - k)**3)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 });
 $('cut').addEventListener('click', () => {
   cut = !cut; $('cut').setAttribute('aria-pressed', cut);
@@ -163,7 +280,6 @@ $('cut').addEventListener('click', () => {
   if (cut){ cam.position.set(420, 160, 40); ctl.target.set(0, 70, 0); ctl.update(); }
 });
 $('reset').addEventListener('click', home);
-$('x').addEventListener('click', () => select(null));
 
 // наведение и выбор кликом
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let down = null;
@@ -189,11 +305,13 @@ canvas.addEventListener('pointermove', e => {
 canvas.addEventListener('pointerleave', () => { $('tip').style.opacity = 0; });
 
 function resize(){
-  const w = innerWidth, h = innerHeight;
+  const w = stage.clientWidth, h = stage.clientHeight;
   renderer.setSize(w, h, false); cam.aspect = w/h; cam.updateProjectionMatrix();
 }
-addEventListener('resize', resize); resize();
+ctl.addEventListener('start', () => { moved = true; });
+const stageObs = new ResizeObserver(() => { resize(); if (!moved) home(); }); stageObs.observe(stage); resize();
 renderer.setAnimationLoop(() => { ctl.update(); renderer.render(scene, cam); });
+show(POT);
 
 // загрузка: описание деталей + модель с прогрессом
 async function fetchProgress(url){
@@ -234,9 +352,9 @@ function gltfToGlb(buf){
         o.castShadow = o.receiveShadow = true;
         meshes[o.name] = o; base[o.name] = o.position.clone();
       });
-      scene.add(gltf.scene);
-      $('load').remove(); buildList(); apply();
-      if (innerWidth < 760) $('spec').open = false;
+      scene.add(gltf.scene); scene.updateMatrixWorld(true);
+      try { makeThumbs(); } catch (e) { console.warn('миниатюры', e); }
+      $('load').remove(); buildChips(); buildGrid(); apply(); show(POT);
     }, err => { $('load').textContent = 'Не удалось прочитать модель: ' + err.message; });
   } catch (err){ $('load').textContent = 'Не удалось загрузить модель: ' + err.message; }
 })();
